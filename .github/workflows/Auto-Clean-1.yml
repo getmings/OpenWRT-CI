@@ -1,4 +1,4 @@
-name: Auto-Clean
+name: Auto-Clean-1
 
 on:
   # 自动清理：每周日早上3点（可开启）
