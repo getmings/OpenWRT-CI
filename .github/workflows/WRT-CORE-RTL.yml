@@ -202,9 +202,11 @@ jobs:
           cd ./wrt/
           cp -f "$GITHUB_WORKSPACE/files/310-mtd-xtx.patch" "target/linux/rtl9617c/patches-6.18/310-mtd-xtx.patch"
           # 修改开机cpu默认频率1100
-          sed -i "s/uci -q set system.cpu.max_freq='1200000'/uci -q set system.cpu.max_freq='1100000'/" feeds/rtl9617c/luci-app-rtl9617c-pon/root/etc/uci-defaults/94-rtl9617c-cpu
+          # sed -i "s/uci -q set system.cpu.max_freq='1200000'/uci -q set system.cpu.max_freq='1100000'/" feeds/rtl9617c/luci-app-rtl9617c-pon/root/etc/uci-defaults/94-rtl9617c-cpu
           # 额外显示 RTL9617C SoC 实时温度与硬件熵源状态
           # ./feeds/rtl9617c/apply-luci-patches.sh
+          # 临时修复pe-main.c
+          sed -i 's/static const char hex\[16\] = "0123456789abcdef";/static const char hex[] = "0123456789abcdef";/' ./feeds/rtl9617c/rtl9617c-pe-offload/firmware/pe-main.c
 
       - name: 准备 Rust 工具链
         if: ${{ !inputs.WRT_TEST }}
