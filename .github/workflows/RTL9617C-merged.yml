@@ -46,7 +46,7 @@ env:
 
 jobs:
   core:
-    name: ${{env.WRT_SOURCE}}
+    name: RTL9617C 云编译
     runs-on: ubuntu-latest
     outputs:
       cache_prefix: ${{steps.initialize-values.outputs.cache_prefix}}
