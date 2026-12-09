@@ -2,7 +2,7 @@
 # Copyright (C) 2026 VIKINGYFY
 
 # RTL9617C 单文件云编译工作流
-name: RTL9617C
+name: RTL-9617C
 
 # CI触发方式
 on:
