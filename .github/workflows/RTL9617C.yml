@@ -36,13 +36,21 @@ on:
           - tianyi_tyfza1_2p5g_asic
           - tianyi_tyfza1_4ge_asic
           - youhua_pt1570_r10_4ge
+      PON_MODE:
+        description: 'ONU PON 线路协议（xgpon = XG-PON；epon-d10g = 10G EPON 非对称）'
+        required: true
+        type: choice
+        default: xgpon
+        options:
+          - xgpon
+          - epon-d10g
       upload_release:
         description: '发布到 GitHub Release（默认发布；不勾选则放到 Actions Artifacts）'
         required: false
         type: boolean
         default: true
       PACKAGE:
-        description: '手动调整插件包，多个请用\n符号隔开。'
+        description: '手动调整插件包，多个请用\n符号隔开。示例：CONFIG_PACKAGE_luci-app-ttyd=y\nCONFIG_PACKAGE_luci-app-upnp=y'
         required: false
         type: string
       TEST:
@@ -66,6 +74,8 @@ env:
   WRT_REPO: https://github.com/${{inputs.SOURCE || 'crysister/rtl9617c-immortalwrt'}}.git
   #编译机型（手动触发时在界面选择；自动触发时用默认值）
   WRT_DEVICE: ${{inputs.DEVICE || 'youhua_pt1500_h10_2p5g'}}
+  #PON 线路协议（手动触发时在界面选择；自动触发时用默认值）
+  WRT_PON_MODE: ${{inputs.PON_MODE || 'xgpon'}}
   #源码分支
   WRT_BRANCH: master
   #默认主题
@@ -231,6 +241,17 @@ jobs:
         run: |
           cd ./wrt/
           cp -f "$GITHUB_WORKSPACE/files/310-mtd-xtx.patch" "target/linux/rtl9617c/patches-6.18/310-mtd-xtx.patch"
+
+          # 修改 PON 线路协议：不管原来是什么值，统一替换为所选的 xgpon / epon-d10g
+          PON_CFG="feeds/rtl9617c/rtl9617c-pon-control/files/etc/config/pon"
+          if [ -f "$PON_CFG" ]; then
+            sed -i -E "s/^([[:space:]]*option[[:space:]]+mode[[:space:]]+)[^[:space:]]+/\1'${WRT_PON_MODE}'/" "$PON_CFG"
+            echo "PON mode -> $WRT_PON_MODE"
+            grep -n "option mode" "$PON_CFG"
+          else
+            echo "::warning::未找到 $PON_CFG，PON 线路协议未修改"
+          fi
+
           # 修改开机cpu默认频率1100
           # sed -i "s/uci -q set system.cpu.max_freq='1200000'/uci -q set system.cpu.max_freq='1100000'/" feeds/rtl9617c/luci-app-rtl9617c-pon/root/etc/uci-defaults/94-rtl9617c-cpu
           # 额外显示 RTL9617C SoC 实时温度与硬件熵源状态
