@@ -2,7 +2,7 @@
 # Copyright (C) 2026 VIKINGYFY
 
 #CI项目（RTL9617C 单文件版：原 RTL9617C.yml + WRT-CORE-RTL.yml 合并）
-name: RTL-9617C2
+name: RTL9617C
 
 #CI计划
 on:
