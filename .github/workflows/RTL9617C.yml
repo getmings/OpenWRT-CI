@@ -6,9 +6,41 @@ name: RTL9617C
 
 #CI计划
 on:
+  #自动编译：当Auto-Clean运行完成后
+  #workflow_run:
+  #  workflows: ["Auto-Clean"]
+  #  types:
+  #    - completed
   #手动编译
   workflow_dispatch:
     inputs:
+      SOURCE:
+        description: '上游源码'
+        required: true
+        type: choice
+        default: crysister/rtl9617c-immortalwrt
+        options:
+          - crysister/rtl9617c-immortalwrt
+          - lyq1996/rtl9617c-openwrt
+      DEVICE:
+        description: '编译机型'
+        required: true
+        type: choice
+        default: youhua_pt1500_h10_2p5g
+        options:
+          - youhua_pt1500_h10_2p5g
+          - youhua_pt1500_h01_2p5g
+          - youhua_pt1570_h10_cu_2p5g
+          - tianyi_tyfza1_2p5g
+          - tianyi_tyfza1_4ge
+          - tianyi_tyfza1_2p5g_asic
+          - tianyi_tyfza1_4ge_asic
+          - youhua_pt1570_r10_4ge
+      upload_release:
+        description: '发布到 GitHub Release（默认发布；不勾选则放到 Actions Artifacts）'
+        required: false
+        type: boolean
+        default: true
       PACKAGE:
         description: '手动调整插件包，多个请用\n符号隔开。'
         required: false
@@ -28,8 +60,12 @@ env:
   # ================= 编译参数（以后主要改这里） =================
   #编译配置（对应 Config/xxx.txt）
   WRT_CONFIG: RTL9617C
-  #源码链接（owner/repo 会自动从这里提取，无需另外填写）
-  WRT_REPO: https://github.com/crysister/rtl9617c-immortalwrt.git
+  #上游源码（手动触发时在界面选择；自动触发时用默认值）
+  WRT_SOURCE: ${{inputs.SOURCE || 'crysister/rtl9617c-immortalwrt'}}
+  #源码链接
+  WRT_REPO: https://github.com/${{inputs.SOURCE || 'crysister/rtl9617c-immortalwrt'}}.git
+  #编译机型（手动触发时在界面选择；自动触发时用默认值）
+  WRT_DEVICE: ${{inputs.DEVICE || 'youhua_pt1500_h10_2p5g'}}
   #源码分支
   WRT_BRANCH: master
   #默认主题
@@ -91,10 +127,6 @@ jobs:
       - name: 初始化值
         id: initialize-values
         run: |
-          # 由 WRT_REPO 推导 owner/repo，例如 crysister/rtl9617c-immortalwrt
-          WRT_SOURCE=$(sed -E 's#^(https?://|git@)[^/:]+[/:]##; s#\.git$##; s#/$##' <<< "$WRT_REPO")
-          echo "WRT_SOURCE=$WRT_SOURCE" >> "$GITHUB_ENV"
-
           WRT_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "./Config/$WRT_CONFIG.txt")
           WRT_SUBTARGET=$(grep -m 1 -oP "^CONFIG_TARGET_${WRT_TARGET}_\K[^=_]+(?=\=y)" "./Config/$WRT_CONFIG.txt")
           WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
@@ -188,6 +220,9 @@ jobs:
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
+
+          # 追加所选机型到 .config 最后
+          printf '\nCONFIG_TARGET_rtl9617c_generic_DEVICE_%s=y\n' "$WRT_DEVICE" >> .config
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
@@ -287,7 +322,16 @@ jobs:
             make clean -j$(nproc)
           fi
 
+      - name: 上传固件到 Actions Artifacts
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.upload_release }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{env.WRT_CONFIG}}-${{env.WRT_DEVICE}}-${{env.WRT_DATE}}
+          path: ./wrt/upload/*.*
+          retention-days: 7
+
       - name: 发布固件
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.upload_release }}
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
@@ -305,6 +349,7 @@ jobs:
 
             配置：${{env.WRT_CONFIG}}
             平台：${{env.WRT_TARGET}}
+            机型：${{env.WRT_DEVICE}}
 
             登录地址：${{env.WRT_IP}}
             登录密码：${{env.WRT_PW}}
