@@ -99,6 +99,9 @@ env:
 
 jobs:
   core:
+    # 固定 24.04：wfo/pe-offload 固件构建需要 clang-18/lld-18（Makefile 优先选用带版本号工具），
+    # ubuntu-latest 只有 clang 20+，其 lld orphan-section 处理会导致 PE code overlaps mailbox 链接失败
+    
     name: RTL9617C 云编译
     runs-on: ubuntu-latest
     outputs:
@@ -127,7 +130,15 @@ jobs:
             llvm ninja-build patch perl pkgconf python3 python3-cryptography \
             python3-dev python3-packaging python3-pyelftools python3-setuptools qemu-utils rsync swig \
             unzip wget xz-utils zlib1g-dev zstd
-
+          
+          # rtl9617c-wfo-firmware 与 rtl9617c-pe-offload 需要 MIPS32 目标的 clang/lld/llvm-objcopy
+          # 与 python3；两个包的 Makefile 均优先检测 clang-18/ld.lld-18/llvm-objcopy-18
+          sudo apt-get install -y clang lld llvm clang-18 lld-18 llvm-18 python3
+          clang --version
+          ld.lld --version
+          llvm-objcopy --version
+          clang-18 --version
+          
           sudo timedatectl set-timezone "Asia/Shanghai"
 
           sudo mkdir -p /mnt/build_wrt
