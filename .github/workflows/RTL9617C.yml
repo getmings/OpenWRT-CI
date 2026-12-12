@@ -77,7 +77,8 @@ env:
   #PON 线路协议（手动触发时在界面选择；自动触发时用默认值）
   WRT_PON_MODE: ${{inputs.PON_MODE || 'xgpon'}}
   #源码分支
-  WRT_BRANCH: master
+  #源码分支：随所选源码自动匹配（lyq1996 用 refactor，其余默认 master；以后加新源码在这里补一条）
+  WRT_BRANCH: ${{inputs.SOURCE == 'lyq1996/rtl9617c-openwrt' && 'refactor' || 'master'}}
   #默认主题
   WRT_THEME: aurora
   #默认主机名
