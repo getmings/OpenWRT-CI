@@ -86,6 +86,7 @@ UPDATE_PACKAGE "ddns-go" "sirpdboy/luci-app-ddns-go" "main"
 UPDATE_PACKAGE "netwizard" "sirpdboy/luci-app-netwizard" "main"
 UPDATE_PACKAGE "partexp" "sirpdboy/luci-app-partexp" "main"
 UPDATE_PACKAGE "pushbot" "naoki66/luci-app-pushbot" "master"
+UPDATE_PACKAGE "luci-app-lumen" "xxosdev/luci-app-lumen" "main"
 UPDATE_PACKAGE "luciapp" "getmings/luciapp" "main"
 
 
