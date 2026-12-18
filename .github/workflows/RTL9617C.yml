@@ -49,6 +49,11 @@ on:
         required: false
         type: boolean
         default: true
+      PACK_PACKAGES:
+        description: '同时打包编译出的插件包（ipk/apk）为 tar，随固件一起上传（默认关闭）'
+        required: false
+        type: boolean
+        default: false
       PACKAGE:
         description: '手动调整插件包，多个请用\n符号隔开。示例：CONFIG_PACKAGE_luci-app-ttyd=y\nCONFIG_PACKAGE_luci-app-upnp=y'
         required: false
@@ -97,6 +102,8 @@ env:
   WRT_PACKAGE: ${{inputs.PACKAGE}}
   #仅输出配置文件
   WRT_TEST: ${{inputs.TEST || false}}
+  #是否打包插件包（手动触发时勾选；自动触发时不打包）
+  WRT_PACK_PKG: ${{inputs.PACK_PACKAGES || false}}
 
 jobs:
   core:
@@ -320,9 +327,25 @@ jobs:
           du -h --max-depth=1
           echo "======================="
 
+      # 必须放在「封装固件」之前：封装固件末尾的 make clean 会清空 ./bin
+      - name: 打包插件包
+        if: ${{ env.WRT_TEST != 'true' && env.WRT_PACK_PKG == 'true' }}
+        run: |
+          cd ./wrt/
+
+          if [ -d ./bin/packages ]; then
+            mkdir -p ./upload/
+            echo "插件包数量：$(find ./bin/packages -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
+            # 打成单个 tar（保留目录结构），放进 upload/，Release 和 Artifacts 都会带上
+            tar -cf "./upload/Packages-$WRT_CONFIG-$WRT_DEVICE-$WRT_INFO-$WRT_BRANCH-$WRT_DATE.tar" -C ./bin/packages .
+            ls -lh ./upload/
+          else
+            echo "::warning::未找到 ./bin/packages，跳过插件包打包"
+          fi
+
       - name: 封装固件
         run: |
-          cd ./wrt/ && mkdir ./upload/
+          cd ./wrt/ && mkdir -p ./upload/
 
           cp -f ./.config ./upload/Config-"$WRT_CONFIG"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_DATE".txt
 
